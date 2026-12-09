@@ -1,7 +1,7 @@
 ---
 import { siteConfig } from '@/site-config'
 import '../styles/global.css'
-import { ViewTransitions } from 'astro:transitions'
+import { ClientRouter } from 'astro:transitions'
 
 export interface Props {
 	title: string
@@ -25,7 +25,7 @@ import { AstroFont } from 'astro-font'
 <!-- Global Metadata -->
 <meta charset='utf-8' />
 <meta name='viewport' content='width=device-width,initial-scale=1' />
-<link rel='icon' type='image/svg+xml' href='/favicon.svg' />
+<link rel='icon' type='image/png' href='/favicon.png' />
 <meta name='generator' content={Astro.generator} />
 
 <!-- Canonical URL -->
@@ -35,7 +35,7 @@ import { AstroFont } from 'astro-font'
 <title>{siteTitle}</title>
 
 <!-- ViewTransitions  -->
-<ViewTransitions />
+<ClientRouter />
 
 <!-- SEO -->
 <meta name='title' content={siteTitle} />
@@ -115,3 +115,5 @@ import { AstroFont } from 'astro-font'
 		}
 	]}
 />
+
+

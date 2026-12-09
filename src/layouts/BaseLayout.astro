@@ -32,70 +32,90 @@ const imageUrl = new URL(image || defaultImage, Astro.site).href
 		<link rel='icon' href='/favicon.png' type='image/png' />
 
 		<!-- Bloque de Google Analytics y Lógica de Consentimiento -->
-		<script async src={`https://www.googletagmanager.com/gtag/js?id=G-L3RENW6576`}></script>
 		<script is:inline>
-			// Configuración básica de Google Analytics
-			window.dataLayer = window.dataLayer || []
-			function gtag() {
-				// ¡LA CORRECCIÓN ESTÁ AQUÍ! Usamos 'arguments' directamente.
-				dataLayer.push(arguments)
+	const analyticsId = 'G-L3RENW6576'
+
+	function loadAnalytics() {
+		if (window.__ANEDAC_GA_LOADED__) return
+		window.__ANEDAC_GA_LOADED__ = true
+		window.dataLayer = window.dataLayer || []
+		window.gtag = function () {
+			window.dataLayer.push(arguments)
+		}
+
+		window.gtag('consent', 'default', {
+			analytics_storage: 'denied',
+			ad_storage: 'denied',
+			ad_user_data: 'denied',
+			ad_personalization: 'denied'
+		})
+		window.gtag('consent', 'update', { analytics_storage: 'granted' })
+		window.gtag('js', new Date())
+		window.gtag('config', analyticsId)
+
+		const script = document.createElement('script')
+		script.async = true
+		script.src = `https://www.googletagmanager.com/gtag/js?id=${analyticsId}`
+		document.head.appendChild(script)
+	}
+
+	function revokeAnalytics() {
+		if (typeof window.gtag === 'function') {
+			window.gtag('consent', 'update', { analytics_storage: 'denied' })
+		}
+		const names = document.cookie
+			.split(';')
+			.map((cookie) => cookie.trim().split('=')[0])
+			.filter((name) => name === '_ga' || name.startsWith('_ga_'))
+		const hostname = location.hostname
+		const rootDomain = hostname.split('.').slice(-2).join('.')
+		for (const name of names) {
+			document.cookie = `${name}=; Max-Age=0; path=/`
+			document.cookie = `${name}=; Max-Age=0; path=/; domain=${hostname}`
+			if (rootDomain !== hostname) {
+				document.cookie = `${name}=; Max-Age=0; path=/; domain=.${rootDomain}`
 			}
-			gtag('js', new Date())
+		}
+	}
 
-			// Establecer el Modo de Consentimiento por defecto a 'denied'
-			gtag('consent', 'default', {
-				ad_storage: 'denied',
-				analytics_storage: 'denied',
-				ad_user_data: 'denied',
-				ad_personalization: 'denied'
-			})
+	function initializeCookieConsent() {
+		const banner = document.getElementById('cookie-consent-banner')
+		const acceptBtn = document.getElementById('accept-cookies')
+		const rejectBtn = document.getElementById('reject-cookies')
+		const manageBtn = document.getElementById('manage-cookies-btn')
+		if (!banner) return
 
-			// Configuración inicial de tu ID de GA
-			gtag('config', 'G-L3RENW6576')
+		const consent = localStorage.getItem('cookie_consent')
+		if (consent === 'accepted') loadAnalytics()
+		if (!consent) {
+			banner.style.display = 'flex'
+			setTimeout(() => (banner.style.transform = 'translateY(0)'), 10)
+		}
+		if (banner.dataset.bound === 'true') return
+		banner.dataset.bound = 'true'
 
-			// Lógica del banner de cookies
-			document.addEventListener('DOMContentLoaded', () => {
-				const banner = document.getElementById('cookie-consent-banner')
-				const acceptBtn = document.getElementById('accept-cookies')
-				const rejectBtn = document.getElementById('reject-cookies')
-				const manageBtn = document.getElementById('manage-cookies-btn')
+		const hideBanner = () => (banner.style.transform = 'translateY(100%)')
+		acceptBtn?.addEventListener('click', () => {
+			localStorage.setItem('cookie_consent', 'accepted')
+			loadAnalytics()
+			hideBanner()
+		})
+		rejectBtn?.addEventListener('click', () => {
+			localStorage.setItem('cookie_consent', 'rejected')
+			revokeAnalytics()
+			hideBanner()
+		})
+		manageBtn?.addEventListener('click', (event) => {
+			event.preventDefault()
+			localStorage.removeItem('cookie_consent')
+			revokeAnalytics()
+			location.reload()
+		})
+	}
 
-				if (banner && acceptBtn && rejectBtn) {
-					const showBanner = () => {
-						banner.style.display = 'flex'
-						setTimeout(() => (banner.style.transform = 'translateY(0)'), 10)
-					}
-					const hideBanner = () => (banner.style.transform = 'translateY(100%)')
-
-					const consent = localStorage.getItem('cookie_consent')
-					if (!consent) {
-						showBanner()
-					}
-
-					acceptBtn.addEventListener('click', () => {
-						gtag('consent', 'update', {
-							analytics_storage: 'granted',
-							ad_storage: 'granted'
-						})
-						localStorage.setItem('cookie_consent', 'accepted')
-						hideBanner()
-					})
-
-					rejectBtn.addEventListener('click', () => {
-						localStorage.setItem('cookie_consent', 'rejected')
-						hideBanner()
-					})
-
-					if (manageBtn) {
-						manageBtn.addEventListener('click', (event) => {
-							event.preventDefault()
-							localStorage.removeItem('cookie_consent')
-							showBanner()
-						})
-					}
-				}
-			})
-		</script>
+	document.addEventListener('DOMContentLoaded', initializeCookieConsent)
+	document.addEventListener('astro:page-load', initializeCookieConsent)
+</script>
 	</head>
 
 	<body class='bg-white text-stone-950 dark:bg-[#0a0910] dark:text-white'>
@@ -140,8 +160,7 @@ const imageUrl = new URL(image || defaultImage, Astro.site).href
 			style='display: none; position: fixed; bottom: 0; left: 0; width: 100%; background-color: #2c3e50; color: #ecf0f1; padding: 20px; box-shadow: 0 -2px 10px rgba(0,0,0,0.2); justify-content: space-between; align-items: center; z-index: 1000; transition: transform 0.4s ease-out; transform: translateY(100%);'
 		>
 			<p style='margin: 0; font-size: 14px; flex-grow: 1;'>
-				Utilizamos cookies para mejorar tu experiencia. Al continuar, aceptas nuestro uso de
-				cookies.
+				Usamos Google Analytics para obtener estadísticas. Solo cargamos la herramienta si aceptas las cookies de análisis.
 				<a href='/post/poltica-de-cookies/' style='color: #3498db; text-decoration: underline;'
 					>Más información</a
 				>.
@@ -150,12 +169,12 @@ const imageUrl = new URL(image || defaultImage, Astro.site).href
 				<button
 					id='accept-cookies'
 					style='padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; background-color: #27ae60; color: white;'
-					>Aceptar</button
+					>Aceptar análisis</button
 				>
 				<button
 					id='reject-cookies'
 					style='padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; background-color: #7f8c8d; color: white;'
-					>Rechazar</button
+					>Rechazar análisis</button
 				>
 			</div>
 		</div>
@@ -177,3 +196,7 @@ const imageUrl = new URL(image || defaultImage, Astro.site).href
 		</style>
 	</body>
 </html>
+
+
+
+

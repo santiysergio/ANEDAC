@@ -1,5 +1,5 @@
 ---
-import { type CollectionEntry, getCollection } from 'astro:content'
+import { type CollectionEntry, getCollection, render } from 'astro:content'
 import BlogPost from '@/layouts/BlogPost'
 import Code from '@/components/mdx/Code'
 import ListRelatedPosts from '@/components/ListRelatedPosts'
@@ -16,7 +16,7 @@ export async function getStaticPaths() {
 	const postsToBuild = (await getCollection('blog')).filter((post) => !post.data.draft)
 
 	return postsToBuild.map((post) => ({
-		params: { slug: post.slug },
+		params: { slug: post.id.toLowerCase() },
 		props: post
 	}))
 }
@@ -42,7 +42,7 @@ const getRelatedPosts = (currentPost: Props) => {
 
 	const relatedPosts = allPublicPosts.filter((otherPost) => {
 		// No incluir el post actual en la lista de relacionados
-		if (otherPost.slug === currentPost.slug) {
+		if (otherPost.id === currentPost.id) {
 			return false
 		}
 
@@ -60,7 +60,7 @@ const getRelatedPosts = (currentPost: Props) => {
 
 const relatedPosts = getRelatedPosts(post)
 
-const { Content, headings, remarkPluginFrontmatter } = await post.render()
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
 const disqusEnabled = disqusConfig.enabled
 ---
 
@@ -98,3 +98,4 @@ const disqusEnabled = disqusConfig.enabled
 
 	{disqusEnabled && <Disqus />}
 </BlogPost>
+

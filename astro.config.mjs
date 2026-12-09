@@ -1,6 +1,7 @@
 // astro.config.mjs
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import tailwind from '@astrojs/tailwind';
 
@@ -12,7 +13,7 @@ import { remarkReadingTime } from './src/utils/readTime.ts';
 export default defineConfig({
   site: 'https://anedac.es',
   markdown: {
-    remarkPlugins: [remarkReadingTime],
+    processor: unified({ remarkPlugins: [remarkReadingTime] }),
     drafts: true,
     shikiConfig: {
       theme: 'material-theme-palenight',
@@ -37,3 +38,4 @@ export default defineConfig({
     critters(),
   ],
 });
+
